@@ -1,0 +1,79 @@
+# Full stack: the FastAPI app + PostgreSQL (primary store) + THREE independent
+# Redis instances (the logical cache nodes our consistent-hash ring routes to).
+#
+#   docker compose up --build        # build + run everything
+#   open http://localhost:8000       # the UI
+#   docker compose down              # stop  (add -v to also wipe the DB volume)
+#
+# The app waits (depends_on: condition: service_healthy) until Postgres and all
+# three Redis nodes report healthy, then auto-seeds the DB from the CSV.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: typeahead
+      POSTGRES_USER: typeahead
+      POSTGRES_PASSWORD: typeahead
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U typeahead -d typeahead"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  # Three separate Redis containers = three logical cache nodes. We deliberately
+  # do NOT use Redis Cluster — OUR ring (in app code) decides which node owns a
+  # key, which is exactly what the assignment's consistent-hashing requirement is
+  # about. No persistence: a cache is disposable (Postgres is the durable store).
+  redis-0:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  redis-1:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  redis-2:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Point the app at the service containers (Compose DNS resolves the names).
+      DATABASE_URL: "host=postgres port=5432 dbname=typeahead user=typeahead password=typeahead"
+      CACHE_BACKEND: "redis"
+      REDIS_NODES: "redis-0:6379,redis-1:6379,redis-2:6379"
+      # Tunables (see backend/config.py) — override here without touching code.
+      BATCHING_ENABLED: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-0:
+        condition: service_healthy
+      redis-1:
+        condition: service_healthy
+      redis-2:
+        condition: service_healthy
+
+volumes:
+  pgdata:

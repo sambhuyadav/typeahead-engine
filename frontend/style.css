@@ -1,0 +1,398 @@
+/* =============================================================================
+   Typeahead Engine — "search console" visual identity (v3)
+   -----------------------------------------------------------------------------
+   Concept: a precision search instrument, not a consumer search box. The
+   signature is the WEIGHT BAR behind every suggestion — width ∝ popularity —
+   turning the dropdown into a live bar chart of demand. v3 adds depth: a layered
+   aurora ground, glass cards, gradient accents, and tactile telemetry tiles —
+   richer and more inviting, while the bars and type still carry the page.
+
+   Type:  Space Grotesk (display/UI) + JetBrains Mono (all data/numbers).
+   Color: deep ink ground · amber "demand" signal · indigo system accent ·
+          mint "live".
+   ========================================================================== */
+
+:root {
+  --bg:        #080a0f;   /* near-black ink, faintly blue */
+  --bg-2:      #0b0e16;
+  --surface:   #11141d;   /* cards */
+  --surface-2: #161a26;   /* rows, inputs */
+  --glass:     rgba(22, 26, 38, 0.66);
+  --line:      #232a3a;   /* hairlines */
+  --line-soft: #1b2130;
+  --text:      #eef1f8;
+  --muted:     #8a94ac;
+  --faint:     #5b657a;
+
+  --signal:    #ff9d4d;   /* DEMAND — the lead color (popularity / heat) */
+  --signal-2:  #ff7a59;   /* warmer end for gradients */
+  --signal-bg: rgba(255, 157, 77, 0.10);
+  --accent:    #7c8cff;   /* SYSTEM — indigo, for depth + secondary accents */
+  --accent-2:  #5ec8ff;   /* cyan tail of the accent gradient */
+  --live:      #5ce0b0;   /* system-alive only (status dots) */
+  --danger:    #ff6b6b;
+
+  --grad-hot:  linear-gradient(100deg, var(--signal), var(--signal-2));
+  --grad-cool: linear-gradient(120deg, var(--accent), var(--accent-2));
+
+  --r: 16px;              /* card radius */
+  --r-sm: 11px;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--display);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  color: var(--text);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* --- aurora ground: two slow drifting glows + a faint grid ---------------- */
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(620px 420px at 16% -6%, rgba(255, 157, 77, 0.16), transparent 60%),
+    radial-gradient(680px 520px at 88% 8%, rgba(124, 140, 255, 0.16), transparent 62%),
+    radial-gradient(900px 700px at 50% 116%, rgba(94, 200, 255, 0.08), transparent 60%),
+    var(--bg);
+  animation: drift 22s ease-in-out infinite alternate;
+}
+body::after {
+  content: "";
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(124, 140, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 140, 255, 0.045) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(900px 600px at 50% 0%, #000 30%, transparent 78%);
+  -webkit-mask-image: radial-gradient(900px 600px at 50% 0%, #000 30%, transparent 78%);
+}
+@keyframes drift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1.02); }
+  to   { transform: translate3d(1.5%, 1.5%, 0) scale(1.06); }
+}
+
+/* --- top bar ------------------------------------------------------------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px clamp(18px, 5vw, 40px);
+  border-bottom: 1px solid var(--line-soft);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.wordmark {
+  font-weight: 700; font-size: 1.02rem; letter-spacing: -0.02em;
+}
+.wordmark span {
+  background: var(--grad-hot);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.status {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 0.74rem; color: var(--muted);
+  padding: 5px 11px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--line-soft);
+}
+
+/* live dot — used in status + telemetry */
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--live);
+  box-shadow: 0 0 0 0 rgba(92, 224, 176, 0.6);
+  animation: pulse 1.8s infinite;
+}
+.dot.stale { background: var(--danger); animation: none; }
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(92, 224, 176, 0.45); }
+  70%  { box-shadow: 0 0 0 6px rgba(92, 224, 176, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(92, 224, 176, 0); }
+}
+
+/* --- main layout --------------------------------------------------------- */
+main {
+  width: 100%; max-width: 740px;
+  margin: 0 auto; padding: clamp(36px, 8vh, 84px) clamp(18px, 5vw, 24px) 48px;
+  flex: 1;
+}
+
+/* --- hero ---------------------------------------------------------------- */
+/* position + high z-index so the absolutely-positioned dropdown paints ABOVE
+   the trending/telemetry cards below it (those cards use backdrop-filter, which
+   creates their own stacking contexts). */
+.hero { position: relative; z-index: 50; animation: rise 0.6s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+.eyebrow {
+  font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase;
+  letter-spacing: 0.18em; color: var(--faint); margin: 0 0 18px;
+}
+.eyebrow::before { content: "▸ "; color: var(--signal); }
+
+.hero h1 {
+  margin: 0 0 22px;
+  font-size: clamp(2.1rem, 6vw, 3.4rem);
+  font-weight: 600; line-height: 1.04; letter-spacing: -0.035em;
+}
+.hero h1 .grad {
+  background: var(--grad-hot);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* hero stat chips */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 26px; }
+.chip {
+  font-family: var(--mono); font-size: 0.7rem; color: var(--muted);
+  padding: 6px 12px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--line-soft);
+}
+.chip b { color: var(--text); font-weight: 600; }
+
+/* --- search box (the hero) ----------------------------------------------- */
+.search { position: relative; }
+
+.search-icon {
+  position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; color: var(--faint); pointer-events: none;
+  transition: color 0.2s, transform 0.2s;
+}
+.search:focus-within .search-icon { color: var(--signal); transform: translateY(-50%) scale(1.06); }
+
+#box {
+  width: 100%;
+  padding: 21px 52px 21px 50px;
+  font-family: var(--display); font-size: 1.16rem; font-weight: 400;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.25s, background 0.2s;
+}
+#box::placeholder { color: var(--faint); }
+#box:focus {
+  background: #181d2b;
+  border-color: rgba(255, 157, 77, 0.6);
+  box-shadow: 0 0 0 4px var(--signal-bg), 0 18px 50px -18px rgba(255, 157, 77, 0.35);
+}
+
+.spinner {
+  position: absolute; right: 18px; top: 50%; margin-top: -9px;
+  width: 18px; height: 18px;
+  border: 2px solid var(--line); border-top-color: var(--signal);
+  border-radius: 50%; animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* --- dropdown (the signature: a live demand bar-chart) ------------------- */
+.dropdown {
+  position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 10px);
+  margin: 0; padding: 6px; list-style: none;
+  /* SOLID, opaque background — the dropdown floats over the trending card, so it
+     must NOT be translucent or the list behind it bleeds through. */
+  background: #141826;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.7);
+  max-height: 392px; overflow-y: auto;
+  animation: pop 0.16s ease both;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(0.99); } }
+
+.opt {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: var(--r-sm); cursor: pointer;
+  animation: rowin 0.18s ease both;
+}
+@keyframes rowin { from { opacity: 0; transform: translateY(-3px); } }
+
+/* the weight bar — sits behind the row content, width set inline ∝ popularity */
+.opt .weight, .trending-list .weight {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  background: linear-gradient(90deg, rgba(255, 157, 77, 0.20), rgba(255, 157, 77, 0.03));
+  border-left: 2px solid rgba(255, 157, 77, 0.4);
+  z-index: 0; pointer-events: none;
+  transition: width 0.35s cubic-bezier(.2,.7,.2,1);
+}
+.opt .q, .opt .c { position: relative; z-index: 1; }
+
+.opt.active, .opt:hover { background: var(--surface-2); }
+.opt.active .weight, .opt:hover .weight {
+  background: linear-gradient(90deg, rgba(255, 157, 77, 0.28), rgba(255, 157, 77, 0.05));
+  border-left-color: var(--signal);
+}
+
+.opt .q {
+  flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.98rem;
+}
+.opt .q b { color: var(--signal); font-weight: 600; }   /* matched prefix */
+.opt .c {
+  flex: none; font-family: var(--mono); font-size: 0.74rem; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  padding: 3px 8px; border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line-soft);
+}
+
+.no-results {
+  padding: 16px; color: var(--muted); font-size: 0.92rem; text-align: center;
+}
+
+.hint {
+  margin: 16px 2px 0; font-family: var(--mono);
+  font-size: 0.72rem; color: var(--faint);
+}
+.hint kbd {
+  font-family: var(--mono); font-size: 0.7rem; color: var(--muted);
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px; padding: 1px 6px; margin: 0 1px;
+}
+
+/* --- error + result ------------------------------------------------------ */
+.error, .result {
+  margin-top: 16px; padding: 13px 16px; border-radius: var(--r-sm);
+  font-size: 0.9rem; animation: rowin 0.2s ease both;
+}
+.error {
+  background: rgba(255, 107, 107, 0.10); color: var(--danger);
+  border: 1px solid rgba(255, 107, 107, 0.28);
+}
+.result {
+  background: var(--surface); border: 1px solid var(--line);
+  border-left: 3px solid var(--live);
+  font-family: var(--mono); font-size: 0.84rem; color: var(--muted);
+}
+.result .msg {
+  color: var(--live); font-weight: 600;
+  margin-right: 4px;
+}
+.result .msg::before { content: "✓ "; }
+
+/* --- cards (trending + telemetry) --------------------------------------- */
+.card {
+  position: relative;
+  margin-top: 30px; padding: 22px;
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r);
+  box-shadow: 0 18px 50px -28px rgba(0, 0, 0, 0.9);
+  animation: rise 0.6s cubic-bezier(.2,.7,.2,1) both;
+}
+/* a thin gradient hairline at the very top edge of each card */
+.card::before {
+  content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,157,77,0.5), rgba(124,140,255,0.5), transparent);
+}
+.trending::before  { background: linear-gradient(90deg, transparent, rgba(255,157,77,0.6), transparent); }
+.telemetry::before { background: linear-gradient(90deg, transparent, rgba(124,140,255,0.6), transparent); }
+
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.card-head h2 {
+  margin: 0; font-size: 0.98rem; font-weight: 600; letter-spacing: -0.01em;
+}
+.tag, .live {
+  font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.tag {
+  background: var(--signal-bg); color: var(--signal);
+  border: 1px solid rgba(255, 157, 77, 0.25);
+  padding: 3px 9px; border-radius: 999px;
+}
+.live { display: inline-flex; align-items: center; gap: 7px; }
+
+/* --- trending leaderboard ----------------------------------------------- */
+.trending-list { margin: 0; padding: 0; list-style: none; }
+.trending-list li {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 12px; border-radius: var(--r-sm); cursor: pointer;
+  transition: background 0.15s;
+}
+.trending-list li:hover { background: var(--surface-2); }
+.trending-list .rank {
+  position: relative; z-index: 1;
+  font-family: var(--mono); font-size: 0.74rem; color: var(--faint);
+  width: 24px; flex: none; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* medal accents for the top three */
+.trending-list li:nth-child(1) .rank { color: #ffd479; font-weight: 600; }
+.trending-list li:nth-child(2) .rank { color: #cfd6e6; font-weight: 600; }
+.trending-list li:nth-child(3) .rank { color: #e3a06b; font-weight: 600; }
+.trending-list .q {
+  position: relative; z-index: 1; flex: 1;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.93rem;
+}
+.trending-list .c {
+  position: relative; z-index: 1; flex: none;
+  font-family: var(--mono); font-size: 0.74rem; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.trending-list .empty { color: var(--faint); cursor: default; padding: 12px; text-align: center; }
+
+/* --- telemetry grid ------------------------------------------------------ */
+.metric-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 10px;
+}
+.metric {
+  position: relative; overflow: hidden;
+  background: var(--surface-2); border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm); padding: 13px 14px;
+  display: flex; flex-direction: column; gap: 6px;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.metric::after {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: var(--grad-cool); opacity: 0.5;
+}
+.metric:hover {
+  transform: translateY(-3px);
+  border-color: rgba(124, 140, 255, 0.4);
+  box-shadow: 0 12px 26px -16px rgba(124, 140, 255, 0.6);
+}
+.m-val {
+  font-family: var(--mono); font-size: 1.2rem; font-weight: 500;
+  color: var(--text); font-variant-numeric: tabular-nums;
+  transition: color 0.5s ease;
+}
+.m-val.flash { color: var(--signal); transition: none; }
+.m-lbl {
+  font-family: var(--mono); font-size: 0.62rem; color: var(--faint);
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+
+.hidden { display: none !important; }
+
+/* --- a11y: visible focus + respect reduced motion ----------------------- */
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 480px) {
+  .hero h1 { font-size: 2rem; }
+  #box { font-size: 1.05rem; padding: 18px 46px; }
+  .metric-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+}

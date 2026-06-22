@@ -1,0 +1,19 @@
+# Private notes — not for submission
+docs/VIVA.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Legacy SQLite artifact from the pre-PostgreSQL design (not used at runtime)
+data/typeahead.db
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

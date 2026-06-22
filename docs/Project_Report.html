@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Search Typeahead — Project Report</title>
+<style>
+  :root{
+    --ink:#1b2230; --muted:#5a6577; --faint:#8a93a4; --line:#dde2ea;
+    --amber:#c9711a; --amber-bg:#fdf3e8; --indigo:#4a57c7; --indigo-bg:#eef0fb;
+    --green:#1f8a5b; --code-bg:#f5f7fa; --surface:#fafbfc;
+  }
+  *{box-sizing:border-box;}
+  @page{ size:A4; margin:18mm 16mm; }
+  html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+    font-size:10.5pt; line-height:1.55;
+  }
+  h1,h2,h3,h4{ line-height:1.2; letter-spacing:-0.01em; }
+  h2{ font-size:17pt; margin:0 0 4px; padding-bottom:6px; border-bottom:2px solid var(--ink); }
+  h3{ font-size:12.5pt; margin:18px 0 6px; color:#11161f; }
+  h4{ font-size:11pt; margin:14px 0 4px; color:#11161f; }
+  p{ margin:7px 0; }
+  code{ font-family:"SF Mono",Menlo,Consolas,monospace; font-size:9pt;
+        background:var(--code-bg); padding:1px 5px; border-radius:4px; }
+  pre{ background:var(--code-bg); border:1px solid var(--line); border-radius:6px;
+       padding:10px 12px; font-family:"SF Mono",Menlo,Consolas,monospace;
+       font-size:8.6pt; line-height:1.45; overflow:visible; white-space:pre-wrap; }
+  table{ width:100%; border-collapse:collapse; margin:10px 0; font-size:9.2pt; }
+  th,td{ border:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top; }
+  th{ background:var(--surface); font-weight:700; }
+  td code{ font-size:8.4pt; }
+  ul,ol{ margin:6px 0; padding-left:20px; }
+  li{ margin:3px 0; }
+  .muted{ color:var(--muted); }
+  .tag{ display:inline-block; font-size:8pt; font-weight:700; padding:2px 8px;
+        border-radius:999px; background:var(--amber-bg); color:var(--amber);
+        border:1px solid #f0d5b3; }
+  .tag.i{ background:var(--indigo-bg); color:var(--indigo); border-color:#cfd5f5; }
+  .section{ break-before:page; padding-top:4px; }
+  .nobreak{ break-inside:avoid; }
+  .kpi-row{ display:flex; gap:10px; margin:14px 0; }
+  .kpi{ flex:1; border:1px solid var(--line); border-radius:8px; padding:12px;
+        background:var(--surface); break-inside:avoid; }
+  .kpi .v{ font-size:18pt; font-weight:800; color:var(--amber); letter-spacing:-0.02em; }
+  .kpi .v.i{ color:var(--indigo); }
+  .kpi .l{ font-size:8.2pt; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
+
+  /* ---- cover ---- */
+  .cover{ height:247mm; display:flex; flex-direction:column; justify-content:center;
+          break-after:page; }
+  .cover .eyebrow{ font-size:10pt; letter-spacing:0.22em; text-transform:uppercase;
+                   color:var(--amber); font-weight:700; }
+  .cover h1{ font-size:40pt; font-weight:800; margin:10px 0 6px; letter-spacing:-0.03em; }
+  .cover .sub{ font-size:15pt; color:var(--muted); margin:0 0 26px; font-weight:500; }
+  .cover .rule{ height:4px; width:90px; background:var(--amber); border-radius:2px; margin:0 0 26px; }
+  .cover .meta{ font-size:10pt; color:var(--ink); }
+  .cover .meta b{ display:inline-block; width:130px; color:var(--muted); font-weight:600; }
+  .cover .stack{ margin-top:22px; font-family:"SF Mono",Menlo,monospace; font-size:9.5pt; color:var(--muted); }
+
+  /* ---- architecture diagram (pure CSS boxes) ---- */
+  .diagram{ border:1px solid var(--line); border-radius:10px; padding:16px;
+            background:var(--surface); margin:12px 0; break-inside:avoid; }
+  .tier{ text-align:center; margin:0; }
+  .box{ display:inline-block; border:1.5px solid; border-radius:8px; padding:8px 12px;
+        margin:5px; font-size:9pt; font-weight:600; background:#fff; min-width:110px; }
+  .box .s{ display:block; font-size:7.6pt; font-weight:400; color:var(--muted); margin-top:2px; }
+  .b-client{ border-color:#6366f1; }
+  .b-api{ border-color:#0ea5e9; }
+  .b-cache{ border-color:var(--amber); background:var(--amber-bg); }
+  .b-redis{ border-color:#ef4444; }
+  .b-mem{ border-color:var(--green); }
+  .b-store{ border-color:#8b5cf6; background:#f5f0fd; }
+  .arrow{ text-align:center; color:var(--faint); font-size:12pt; margin:2px 0; }
+  .arrow small{ font-size:7.6pt; color:var(--muted); }
+  .legend{ font-size:8pt; color:var(--muted); margin-top:8px; text-align:center; }
+  .toc-list{ list-style:none; padding:0; font-size:11pt; }
+  .toc-list li{ display:flex; justify-content:space-between; border-bottom:1px dotted var(--line); padding:7px 0; }
+  .toc-list .n{ color:var(--amber); font-weight:700; width:28px; }
+  .footnote{ font-size:8.4pt; color:var(--faint); margin-top:8px; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<section class="cover">
+  <div class="eyebrow">Project Report</div>
+  <h1>Search Typeahead</h1>
+  <div class="sub">A low-latency, recency-aware query autocomplete engine</div>
+  <div class="rule"></div>
+  <div class="meta">
+    <div><b>Prepared by</b> ____________________________</div>
+    <div><b>Date</b> 22 June 2026</div>
+    <div><b>Dataset</b> 100,030 real + synthetic search queries</div>
+    <div><b>Repository</b> search-typeahead</div>
+  </div>
+  <div class="stack">FastAPI &nbsp;·&nbsp; PostgreSQL &nbsp;·&nbsp; Redis ×3 (consistent-hash cache) &nbsp;·&nbsp; Vanilla JS</div>
+</section>
+
+<!-- ============================ TOC ============================ -->
+<section>
+  <h2>Contents</h2>
+  <ol class="toc-list">
+    <li><span><span class="n">1</span> Architecture &amp; System Overview</span><span class="muted">3</span></li>
+    <li><span><span class="n">2</span> Dataset: Source &amp; Loading Instructions</span><span class="muted">5</span></li>
+    <li><span><span class="n">3</span> API Documentation</span><span class="muted">7</span></li>
+    <li><span><span class="n">4</span> Design Choices &amp; Trade-offs</span><span class="muted">9</span></li>
+    <li><span><span class="n">5</span> Performance Report</span><span class="muted">11</span></li>
+  </ol>
+  <h3>Executive summary</h3>
+  <p>Search Typeahead suggests popular queries as the user types, records search submissions,
+  and ranks suggestions by a blend of all-time popularity and recent activity. The design
+  centres on the backend data system: an in-memory <b>prefix&rarr;top-K index</b> for
+  microsecond lookups, a <b>distributed cache</b> routed by a custom <b>consistent-hashing
+  ring</b> over three independent Redis instances, <b>PostgreSQL</b> as the durable store, and
+  a <b>write-batching</b> layer that collapses repeated searches into a single transaction.</p>
+  <div class="kpi-row">
+    <div class="kpi"><div class="v">0.85 ms</div><div class="l">p95 suggest (round-trip)</div></div>
+    <div class="kpi"><div class="v">95.7 %</div><div class="l">cache hit rate</div></div>
+    <div class="kpi"><div class="v i">20.2×</div><div class="l">fewer DB writes</div></div>
+    <div class="kpi"><div class="v i">100,030</div><div class="l">queries indexed</div></div>
+  </div>
+</section>
+
+<!-- ============================ 1. ARCHITECTURE ============================ -->
+<section class="section">
+  <h2>1 &nbsp; Architecture &amp; System Overview</h2>
+
+  <h3>1.1 &nbsp; System diagram</h3>
+  <div class="diagram">
+    <div class="tier"><span class="box b-client">Browser &mdash; Vanilla JS<span class="s">debounced input · keyboard nav · trending · live metrics</span></span></div>
+    <div class="arrow">&darr; &nbsp;<small>GET /suggest (150ms debounce) &nbsp;·&nbsp; POST /search</small></div>
+    <div class="tier"><span class="box b-api">FastAPI &mdash; app.py<span class="s">/suggest · /search · /cache/debug · /metrics</span></span></div>
+    <div class="arrow">&darr; <small>read path</small> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &darr; <small>write path</small></div>
+    <div class="tier">
+      <span class="box b-cache">Consistent-Hash Ring<span class="s">cache.py · 150 vnodes/node</span></span>
+      <span class="box b-mem">Suggestion Index<span class="s">index.py · prefix&rarr;top-K (in-memory)</span></span>
+      <span class="box b-mem">Trending<span class="s">trending.py · time-decay</span></span>
+      <span class="box b-mem">Write Batcher<span class="s">batcher.py · buffer&rarr;flush</span></span>
+    </div>
+    <div class="tier">
+      <span class="box b-redis">Redis node 0</span>
+      <span class="box b-redis">Redis node 1</span>
+      <span class="box b-redis">Redis node 2</span>
+    </div>
+    <div class="arrow">&darr; <small>1 batched transaction per flush &nbsp;·&nbsp; seed on first boot / load index at startup</small></div>
+    <div class="tier"><span class="box b-store">PostgreSQL &mdash; db.py<span class="s">queries(query PRIMARY KEY, count BIGINT) — source of truth</span></span></div>
+    <div class="legend">
+      <span class="tag">demand / cache</span> &nbsp;
+      <span class="tag i">system</span> &nbsp;
+      Cache nodes are independent Redis instances; the ring (our code) decides which node owns each prefix key.
+    </div>
+  </div>
+
+  <h3>1.2 &nbsp; Read path — <code>GET /suggest?q=&lt;prefix&gt;</code></h3>
+  <ol>
+    <li>Normalise the prefix (<code>strip().lower()</code>) to the single key the cache and index share.</li>
+    <li>Check the distributed cache first. A <b>hit</b> returns the cached top-K list immediately (one Redis <code>GET</code> on the owning node).</li>
+    <li>On a <b>miss</b>, do one <code>dict.get(prefix)</code> on the in-memory index to fetch its precomputed top-K, blend in any currently-trending queries that match the prefix, re-rank, take the top 10, and write the result back to the cache with a TTL.</li>
+  </ol>
+
+  <h3>1.3 &nbsp; Write path — <code>POST /search</code></h3>
+  <ol>
+    <li>Normalise the query, append <code>+1</code> to an in-memory buffer (repeats aggregate in place), and return <code>{"message":"Searched"}</code> immediately.</li>
+    <li>A background task flushes the buffer every <code>FLUSH_INTERVAL</code> seconds or once <code>BATCH_SIZE</code> distinct queries accumulate — whichever comes first.</li>
+    <li>One flush writes the whole aggregated batch to PostgreSQL in a <b>single transaction</b>, then refreshes the affected index top-K lists, feeds the trending tracker, and invalidates the affected cache prefixes.</li>
+  </ol>
+
+  <h3>1.4 &nbsp; Startup</h3>
+  <ol>
+    <li>Ensure the <code>queries</code> table exists; if empty, auto-seed it from the dataset CSV.</li>
+    <li><code>load_all()</code> from PostgreSQL (the source of truth) &rarr; one pass builds the prefix&rarr;top-K hashmap, so the in-memory index never diverges from the durable store.</li>
+    <li>Create the cache ring (Redis nodes), the trending tracker, and start the batch-flush task.</li>
+  </ol>
+
+  <h3>1.5 &nbsp; Component responsibilities</h3>
+  <table>
+    <tr><th>Component</th><th>File</th><th>Responsibility</th></tr>
+    <tr><td><b>Suggestion index</b></td><td><code>index.py</code></td><td>Flat <code>prefix&rarr;top-10</code> hashmap built once at startup (a bounded min-heap per prefix). Lookups are O(len(prefix)); live searches refresh only the affected prefixes.</td></tr>
+    <tr><td><b>Distributed cache</b></td><td><code>cache.py</code></td><td>Our consistent-hash ring (virtual nodes) maps a prefix key to one of N logical nodes; each node is a real Redis instance (native TTL) or an in-process dict in memory mode.</td></tr>
+    <tr><td><b>Trending</b></td><td><code>trending.py</code></td><td>Exponentially time-decayed recency counter per query, blended into <code>/suggest</code> ranking and the <code>/trending</code> board.</td></tr>
+    <tr><td><b>Write batcher</b></td><td><code>batcher.py</code></td><td>In-memory buffer that aggregates repeated searches and flushes them as one transaction.</td></tr>
+    <tr><td><b>Primary store</b></td><td><code>db.py</code></td><td>PostgreSQL; one table, pooled connections, atomic UPSERT. The durable source of truth.</td></tr>
+    <tr><td><b>Metrics</b></td><td><code>metrics.py</code></td><td>Request rates, p50/p95/p99 latency, and process stats for the live dashboard.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ 2. DATASET ============================ -->
+<section class="section">
+  <h2>2 &nbsp; Dataset: Source &amp; Loading Instructions</h2>
+
+  <p>The corpus is <b>100,030 rows</b> of <code>query,count</code>, committed at
+  <code>data/search_queries_export.csv</code>. It was assembled from three sources so it is
+  both realistic and large enough to stress the suggestion and caching layers.</p>
+
+  <h3>2.1 &nbsp; Sources</h3>
+  <table>
+    <tr><th>Source</th><th>Size</th><th>Description</th></tr>
+    <tr><td><b>Personal search history</b><br/><span class="tag">real data</span></td><td>seed core</td>
+      <td>Exported from Google Takeout (<i>My Activity &rarr; Search</i>). Each "Searched for &lt;query&gt;" entry was parsed, normalised, and aggregated into real frequency counts, then merged into the corpus. Grounds the dataset in genuine usage and preserves timestamps that feed recency ranking.</td></tr>
+    <tr><td><b>Curated head</b></td><td>~500</td>
+      <td>Hand-picked high-traffic real searches weighted toward Indian usage (cricket/IPL, rail &amp; travel, government &amp; finance, exams, entertainment, recipes), with counts tiered into a realistic popularity curve and deliberate prefix clusters.</td></tr>
+    <tr><td><b>Templated long tail</b></td><td>~95,000</td>
+      <td>Generated from real vocabulary lists × realistic templates (<code>&lt;city&gt; to &lt;city&gt; train</code>, <code>best &lt;service&gt; in &lt;city&gt;</code>, <code>&lt;brand&gt; phone under &lt;budget&gt;</code>, etc.). Counts follow a Zipf-like curve: <code>count = max(15, 60000 / rank^0.55)</code>.</td></tr>
+  </table>
+  <p><b>Normalisation &amp; uniqueness:</b> all queries are lowercased and whitespace-normalised
+  (case-insensitive matching) and deduplicated with a hash set, leaving 100,000+ unique rows
+  with zero duplicates.</p>
+
+  <h3>2.2 &nbsp; Input format</h3>
+<pre>query,count
+youtube,22000000
+google,20000000
+whatsapp web,15000000
+mumbai to pune train,42000</pre>
+
+  <h3>2.3 &nbsp; Loading (automatic)</h3>
+  <p><code>db.init_db()</code> creates the table and, <b>only when it is empty</b>, seeds it from
+  the CSV in one multi-row insert. Because seeding happens only on an empty table, live
+  <code>/search</code> counts are never clobbered on restart. This is identical locally,
+  in Docker, and against a managed/remote PostgreSQL — the seed runs on first boot.</p>
+<pre># Docker (CSV ships inside the image — nothing manual):
+docker compose up --build        # logs: [db] seeded 100,030 queries
+
+# Local: create the DB, then run — it auto-seeds on first start:
+createdb typeahead
+uvicorn backend.app:app --port 8000</pre>
+
+  <h3>2.4 &nbsp; Manual / remote preload (optional)</h3>
+<pre>psql "$DATABASE_URL" -c "CREATE TABLE IF NOT EXISTS queries (query TEXT PRIMARY KEY, count BIGINT NOT NULL);"
+psql "$DATABASE_URL" -c "\copy queries(query,count) FROM 'data/search_queries_export.csv' WITH (FORMAT csv, HEADER true)"</pre>
+
+  <h3>2.5 &nbsp; Reset / reseed</h3>
+<pre>psql -d typeahead -c "TRUNCATE queries;"   # then restart the app to reseed
+# Docker: docker compose down -v && docker compose up   (wipes the DB volume)</pre>
+</section>
+
+<!-- ============================ 3. API ============================ -->
+<section class="section">
+  <h2>3 &nbsp; API Documentation</h2>
+  <p class="muted">Base URL (local): <code>http://localhost:8000</code> · all responses are JSON · the frontend is served from <code>/</code>.</p>
+
+  <h3>3.1 &nbsp; <code>GET /suggest</code> — fetch suggestions</h3>
+  <p>Returns up to 10 suggestions whose query starts with the prefix, ranked by score.</p>
+  <table>
+    <tr><th>Param</th><th>Type</th><th>Default</th><th>Notes</th></tr>
+    <tr><td><code>q</code></td><td>string</td><td><code>""</code></td><td>the prefix being typed</td></tr>
+    <tr><td><code>mode</code></td><td>string</td><td><code>recency</code></td><td><code>recency</code> (recency-aware, default) or <code>basic</code> (all-time count only)</td></tr>
+  </table>
+  <p><b>Edge cases:</b> empty / missing / whitespace-only <code>q</code> &rarr; <code>200</code> with an empty list (never an error); mixed case is normalised; no match &rarr; <code>200</code> empty list.</p>
+<pre>$ curl "http://localhost:8000/suggest?q=you"
+{
+  "query": "you", "count": 1, "took_ms": 0.004,
+  "source": "blend",            // "cache" | "blend" | "basic" | "empty"
+  "suggestions": [ { "query": "youtube", "count": 22000000 } ]
+}</pre>
+
+  <h3>3.2 &nbsp; <code>POST /search</code> — submit a search</h3>
+  <p>Records the query (increment if it exists, insert if new) and returns the dummy response.
+  With batching enabled (default) the write is buffered and applied on the next flush
+  (eventually consistent); empty input &rarr; <code>400</code>.</p>
+<pre>$ curl -X POST http://localhost:8000/search \
+       -H 'Content-Type: application/json' -d '{"query":"best pg in pune"}'
+{ "message": "Searched" }</pre>
+
+  <h3>3.3 &nbsp; <code>GET /cache/debug</code> — inspect cache routing</h3>
+  <p>Shows which node the consistent-hash ring assigns to a prefix, and whether it is currently
+  cached. Peeks <b>without</b> disturbing hit/miss counters.</p>
+<pre>$ curl "http://localhost:8000/cache/debug?prefix=iphone"
+{ "prefix":"iphone", "normalized_key":"iphone", "owner_node":"redis-6381", "status":"hit" }
+
+# proof the ring decides placement — the key lives only on the owner instance:
+$ redis-cli -p 6381 EXISTS iphone   # -> 1   (owner)
+$ redis-cli -p 6379 EXISTS iphone   # -> 0</pre>
+
+  <h3>3.4 &nbsp; <code>GET /trending</code> — trending board</h3>
+  <p>Queries being searched a lot right now, fading over time. Memoised in the cache and
+  invalidated when a search may move ranks. Falls back to all-time popular before any searches.</p>
+<pre>{ "source":"recent",          // "recent" | "all_time" | "cache"
+  "trending":[ { "query":"leh to munnar bus", "count":170,
+                 "trending_score":49.93, "recent":29.97 } ] }</pre>
+
+  <h3>3.5 &nbsp; Supporting endpoints</h3>
+  <table>
+    <tr><th>Endpoint</th><th>Purpose</th></tr>
+    <tr><td><code>GET /cache/stats</code></td><td>Aggregate + per-node hits / misses / keys / hit-rate.</td></tr>
+    <tr><td><code>GET /batch/stats</code></td><td><code>searches_buffered</code>, <code>rows_written</code>, <code>flushes</code>, <code>db_writes_total</code>, <code>writes_saved_ratio</code> — the write-reduction evidence.</td></tr>
+    <tr><td><code>GET /metrics</code></td><td>Consolidated real-time metrics (QPS, p50/p95/p99 latency, cache, batch, process) powering the live dashboard.</td></tr>
+    <tr><td><code>GET /health</code></td><td>Liveness + <code>queries_loaded</code>.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ 4. DESIGN ============================ -->
+<section class="section">
+  <h2>4 &nbsp; Design Choices &amp; Trade-offs</h2>
+
+  <h3>4.1 &nbsp; Suggestion index — hashmap, not a trie</h3>
+  <p>At runtime we only ever ask "what is the top-K for this prefix?", which is a key-value
+  lookup. So instead of a trie we precompute, for every prefix, its top-10 and store
+  <code>prefix &rarr; [suggestions]</code> in a dict. <code>/suggest</code> is then a single
+  <code>dict.get</code> — no tree traversal, no node objects.</p>
+  <p><b>Trade-off:</b> a trie shares prefix characters across queries and is more memory-compact;
+  the flat map stores each prefix string explicitly, so it uses <b>more memory</b> (~415 MB vs
+  ~310 MB here). We bound it with <code>MAX_PREFIX_LEN = 30</code>. In return: simpler code,
+  O(len(prefix)) lookups, and a structure that mirrors exactly what the cache stores — the cache
+  is just a hot subset of the same map. Counts only ever grow, so a changed query can only move
+  <i>up</i>, making live top-K updates an exact re-insert-and-truncate.</p>
+
+  <h3>4.2 &nbsp; Distributed cache &amp; consistent hashing</h3>
+  <p>The cache sits in front of the index so the hottest prefixes become one key lookup. It is
+  spread across three independent Redis instances, and our own <b>consistent-hash ring</b>
+  (MD5, 150 virtual nodes per physical node) decides which node owns each prefix key.</p>
+  <p><b>Why a ring instead of <code>hash(key) % N</code>?</b> With modulo, changing N (adding or
+  removing a node) reshuffles almost every key and cold-starts the whole cache. With a ring, only
+  ~1/N of keys move and every other key keeps its owner. Virtual nodes keep the per-node load
+  even (measured §5.4). <b>Trade-off:</b> a sorted ring + binary search is more code than one
+  modulo, bought back as stability under membership change.</p>
+  <p><b>Why our ring over Redis Cluster?</b> Redis Cluster shards by its own CRC16 hash slots —
+  a black box that hides the very routing we want to own and explain. We therefore keep the ring
+  in application code and put real Redis instances <i>behind</i> it; swapping the backend touches
+  only each node's <code>get/set/delete</code>, not the routing. A zero-setup
+  <code>CACHE_BACKEND=memory</code> mode runs the identical ring over in-process dicts.</p>
+  <p><b>Freshness:</b> entries carry a 30 s TTL (native in Redis), and every write invalidates the
+  affected prefixes, so stale suggestion lists never linger.</p>
+
+  <h3>4.3 &nbsp; Trending — recency-aware ranking</h3>
+  <p>"Popular" (all-time count) and "trending" (popular right now) are different questions. Each
+  query keeps an exponentially time-decayed recency score that is brought forward to the current
+  time on every touch:</p>
+<pre>recent(q) ← recent(q) · e^(−λ·Δt) + 1          λ = ln2 / HALF_LIFE
+score(q)  = count(q) + w · recent(q)           (used by /suggest)</pre>
+  <ul>
+    <li><b>Tracking recent searches:</b> a decayed counter per query, updated lazily (no background ticker).</li>
+    <li><b>Effect on ranking:</b> the decayed score is folded into <code>/suggest</code> (a boost over all-time count) and the <code>/trending</code> board, so a spiking query can climb above a merely historically-popular one.</li>
+    <li><b>Avoiding permanent over-ranking:</b> decay continuously bleeds off a one-time spike; once searches stop, <code>recent &rarr; 0</code> and the entry is pruned below a minimum score — nothing stays on top forever.</li>
+    <li><b>Cache on rank change:</b> each search invalidates the query's cached prefixes and drops the memoised trending list, so the next read recomputes fresh ranks.</li>
+    <li><b>Trade-off (freshness vs stability):</b> <code>HALF_LIFE</code> is the single knob — short = jumpy but fresh, long = smooth but slow. Setting <code>w = 0</code> reduces the score to pure count, i.e. the "basic" ranking (<code>?mode=basic</code>).</li>
+  </ul>
+
+  <h3>4.4 &nbsp; Write batching</h3>
+  <p>A synchronous DB write per search makes the system both read- and write-heavy. Since exact,
+  immediate counts aren't required, <code>POST /search</code> buffers into a dict
+  <code>{query &rarr; pending}</code> where repeats aggregate in place; a background task flushes
+  every N seconds or at a batch size, writing all deltas in one transaction.</p>
+  <p><b>Trade-off (durability):</b> the buffer is in RAM, so a crash between flushes loses at most
+  one window of searches — acceptable because counts are approximate popularity signals, not
+  money. A durable version would prepend a write-ahead log and replay on restart; on a clean
+  shutdown we flush the buffer, so only a hard crash loses data.</p>
+
+  <h3>4.5 &nbsp; Storage &amp; in-memory views</h3>
+  <p>PostgreSQL is the durable source of truth (real client/server concurrency via MVCC, atomic
+  UPSERT, pooled connections). The in-memory index and the cache are <i>derived</i>, fast views of
+  it, rebuilt from the database at startup. <b>Trade-off:</b> a real server needs setup and
+  credentials (vs a single-file embedded DB), bought back as an honest, production-shaped
+  concurrency story.</p>
+</section>
+
+<!-- ============================ 5. PERFORMANCE ============================ -->
+<section class="section">
+  <h2>5 &nbsp; Performance Report</h2>
+  <p class="muted">Measured on Apple Silicon / macOS, PostgreSQL, Python 3 via
+  <code>scripts/benchmark.py</code> against a running server (latency / hit-rate / writes) and
+  the ring directly, offline (distribution). Dataset: 100,030 queries.</p>
+
+  <h3>5.1 &nbsp; Suggest latency</h3>
+  <p>Workload: 3,000 requests over realistic growing prefixes, sampled with repetition to mimic typing.</p>
+  <table>
+    <tr><th>Backend</th><th>Metric</th><th>p50</th><th>p95</th><th>p99</th></tr>
+    <tr><td rowspan="2"><b>Redis</b> (default)</td><td>Client round-trip</td><td>0.620 ms</td><td><b>0.851 ms</b></td><td>1.502 ms</td></tr>
+    <tr><td>Server compute (<code>took_ms</code>)</td><td>0.104 ms</td><td><b>0.205 ms</b></td><td>0.359 ms</td></tr>
+    <tr><td rowspan="2">In-memory</td><td>Client round-trip</td><td>0.442 ms</td><td><b>0.540 ms</b></td><td>0.665 ms</td></tr>
+    <tr><td>Server compute</td><td>0.003 ms</td><td><b>0.004 ms</b></td><td>0.012 ms</td></tr>
+  </table>
+  <p>With Redis, p95 server compute is ~0.2 ms — the cost of the Redis round-trip on a hit. The
+  in-memory backend is ~50× faster in compute (a dict lookup) but isn't a real shared cache.
+  Either way p95 client latency stays well under 1 ms, and latency is independent of how many
+  queries match the prefix.</p>
+
+  <h3>5.2 &nbsp; Cache hit rate</h3>
+  <p>Measured during the same 3,000-request run:</p>
+  <table>
+    <tr><th>Hits</th><th>Misses</th><th>Hit rate</th></tr>
+    <tr><td>2,870</td><td>130</td><td><b>95.67 %</b></td></tr>
+  </table>
+  <p>The first touch of each distinct prefix is a miss that populates the cache from the index;
+  every repeat is a hit until the TTL expires or a write invalidates it. Real typeahead traffic is
+  dominated by a small set of hot prefixes, so a high hit rate is exactly what we expect.</p>
+
+  <h3>5.3 &nbsp; Write reduction through batching</h3>
+  <p>Identical workload — 2,000 searches across 50 distinct queries (40× repeats) — run with
+  batching on, then against the synchronous baseline (<code>BATCHING_ENABLED=0</code>).</p>
+  <table>
+    <tr><th>Mode</th><th>DB row-writes</th><th>Submit time</th><th>Flushes</th></tr>
+    <tr><td>Synchronous (baseline)</td><td><b>2,000</b></td><td>2.192 s</td><td>— (1/search)</td></tr>
+    <tr><td>Batched</td><td><b>99</b></td><td>0.348 s</td><td>2</td></tr>
+    <tr><td><b>Improvement</b></td><td><b>20.2× fewer</b></td><td><b>~6× faster</b></td><td>—</td></tr>
+  </table>
+  <p>Batching collapses repeated queries — 2,000 searches became 99 row-writes (≈ the 50 distinct
+  queries across 2 flushes). It is also ~6× faster to submit because <code>/search</code> no longer
+  blocks on a DB round-trip; it just appends to a buffer. The win scales with repetitiveness:
+  <code>writes_saved_ratio = searches / rows_written</code>.</p>
+
+  <h3>5.4 &nbsp; Consistent-hashing key distribution</h3>
+  <p>The ring (<code>backend/cache.py</code>) was measured directly by spreading 100,000 distinct
+  keys across 3 nodes (150 virtual nodes each), offline.</p>
+  <table>
+    <tr><th>node-0</th><th>node-1</th><th>node-2</th><th>Max deviation from ideal (33.33%)</th></tr>
+    <tr><td>33.53 %</td><td>34.48 %</td><td>31.99 %</td><td><b>1.34 %</b></td></tr>
+  </table>
+  <table>
+    <tr><th>Scheme — keys re-homed when one node is removed</th><th>Result</th></tr>
+    <tr><td>Our consistent-hash ring</td><td><b>31.99 %</b> (≈ 1/N)</td></tr>
+    <tr><td>Naive <code>hash(key) % N</code></td><td>66.51 %</td></tr>
+  </table>
+  <p>Virtual nodes keep the three nodes within ~1.3 % of an even split, so no node is a hot spot.
+  Removing a node re-homes only the ~1/N of keys that node owned, whereas <code>hash % N</code>
+  remaps two-thirds of all keys — cold-starting most of the cache. That stability under membership
+  change is the entire point of consistent hashing.</p>
+
+  <h3>5.5 &nbsp; Summary</h3>
+  <table>
+    <tr><th>Dimension</th><th>Result</th></tr>
+    <tr><td>p95 suggest latency</td><td>0.85 ms round-trip / 0.21 ms server (Redis) · 0.54 / 0.004 ms (memory)</td></tr>
+    <tr><td>Cache hit rate</td><td>95.7 %</td></tr>
+    <tr><td>Write reduction (batching)</td><td>20.2× (2,000 &rarr; 99), ~6× faster submit</td></tr>
+    <tr><td>Consistent-hash balance</td><td>3 nodes within 1.34 % of even; node removal re-homes 32 % vs 66.5 % for <code>hash%N</code></td></tr>
+    <tr><td>Dataset size</td><td>100,030 queries</td></tr>
+  </table>
+  <p class="footnote">Reproduce: <code>python3 scripts/benchmark.py latency|writes|distribution</code>.
+  Live figures are also visible at <code>/metrics</code> and <code>/cache/stats</code>.</p>
+</section>
+
+</body>
+</html>

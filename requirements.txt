@@ -1,0 +1,13 @@
+# Runtime dependencies.
+fastapi==0.115.6           # web framework (ASGI): routing + validation
+uvicorn[standard]==0.34.0  # ASGI server we run the app with
+psycopg2-binary==2.9.12    # PostgreSQL driver (+ thread pool) for the primary store
+redis==8.0.0               # client for the Redis-backed distributed cache nodes
+# NOTE: csv, threading, hashlib, json, math are stdlib — no extra packages needed
+# for the dataset loader, the consistent-hash ring, trending, or the batcher.
+#
+# PREREQUISITES (not pip packages):
+#   1. PostgreSQL:  createdb typeahead   (override with DATABASE_URL if needed)
+#   2. Redis cache nodes:  bash scripts/redis_nodes.sh start   (ports 6379-6381)
+#      — or run with CACHE_BACKEND=memory to skip Redis (in-process fallback).
+# The app auto-seeds the table from data/search_queries_export.csv on first run.

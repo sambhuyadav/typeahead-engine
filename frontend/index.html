@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typeahead Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- ?v= cache-buster: bump this string whenever style.css/app.js change so the
+       browser fetches the new file instead of a stale cached copy. -->
+  <link rel="stylesheet" href="/style.css?v=4" />
+</head>
+<body>
+  <!-- top bar: wordmark + live engine status -->
+  <header class="topbar">
+    <div class="wordmark">typeahead<span>.engine</span></div>
+    <div class="status">
+      <span id="status-dot" class="dot"></span>
+      <span id="status-text">connecting…</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO: the search interaction is the product -->
+    <section class="hero">
+      <p class="eyebrow">prefix search · ranked by demand</p>
+      <h1>Type a query.<br />Watch the index <span class="grad">rank</span> it.</h1>
+
+      <div class="chips">
+        <span class="chip"><b>100,000+</b> queries indexed</span>
+        <span class="chip"><b>sub-ms</b> p95 latency</span>
+        <span class="chip"><b>consistent-hash</b> cache</span>
+      </div>
+
+      <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-owns="dropdown">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+          <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <input
+          id="box"
+          type="text"
+          autocomplete="off"
+          placeholder="Search 100,000+ queries…"
+          aria-autocomplete="list"
+          aria-controls="dropdown"
+        />
+        <span id="spinner" class="spinner hidden" aria-hidden="true"></span>
+        <ul id="dropdown" class="dropdown hidden" role="listbox" aria-label="suggestions"></ul>
+      </div>
+
+      <p class="hint"><kbd>↑</kbd><kbd>↓</kbd> navigate &nbsp;·&nbsp; <kbd>⏎</kbd> search &nbsp;·&nbsp; <kbd>esc</kbd> close</p>
+
+      <div id="error" class="error hidden" role="alert"></div>
+      <div id="result" class="result hidden"></div>
+    </section>
+
+    <!-- TRENDING: a ranked leaderboard (numbers encode rank) -->
+    <section class="card trending">
+      <header class="card-head">
+        <h2>Trending now</h2>
+        <span class="tag">recency-weighted</span>
+      </header>
+      <ol id="trending" class="trending-list"><li class="empty">loading…</li></ol>
+    </section>
+
+    <!-- TELEMETRY: the engine, instrumented -->
+    <section class="card telemetry">
+      <header class="card-head">
+        <h2>Engine telemetry</h2>
+        <span class="live"><span id="metrics-dot" class="dot"></span> live</span>
+      </header>
+      <div class="metric-grid">
+        <div class="metric"><span class="m-val" id="m-qps">—</span><span class="m-lbl">req / sec</span></div>
+        <div class="metric"><span class="m-val" id="m-p95">—</span><span class="m-lbl">suggest p95 ms</span></div>
+        <div class="metric"><span class="m-val" id="m-hit">—</span><span class="m-lbl">cache hit rate</span></div>
+        <div class="metric"><span class="m-val" id="m-saved">—</span><span class="m-lbl">writes saved</span></div>
+        <div class="metric"><span class="m-val" id="m-suggest">—</span><span class="m-lbl">suggest reqs</span></div>
+        <div class="metric"><span class="m-val" id="m-search">—</span><span class="m-lbl">search reqs</span></div>
+        <div class="metric"><span class="m-val" id="m-writes">—</span><span class="m-lbl">db writes</span></div>
+        <div class="metric"><span class="m-val" id="m-buffer">—</span><span class="m-lbl">buffer pending</span></div>
+        <div class="metric"><span class="m-val" id="m-trending">—</span><span class="m-lbl">trending active</span></div>
+        <div class="metric"><span class="m-val" id="m-cpu">—</span><span class="m-lbl">cpu %</span></div>
+        <div class="metric"><span class="m-val" id="m-mem">—</span><span class="m-lbl">memory mb</span></div>
+        <div class="metric"><span class="m-val" id="m-uptime">—</span><span class="m-lbl">uptime s</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js?v=3"></script>
+</body>
+</html>

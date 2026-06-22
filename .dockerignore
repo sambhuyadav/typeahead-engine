@@ -1,0 +1,13 @@
+# Keep the build context (and image) small and reproducible.
+__pycache__/
+*.pyc
+.git/
+.gitignore
+docs/
+scripts/
+*.md
+# Legacy SQLite artifact from the pre-PostgreSQL design — not used at runtime.
+data/typeahead.db
+.venv/
+venv/
+.DS_Store
