@@ -33,13 +33,13 @@ working, measured answer to each of those.
 
 ## Demo
 
-<!-- TODO: replace with a real screenshot of the running UI -->
-![Search Typeahead UI](docs/screenshot.png)
-*Live suggestion dropdown, trending board, and the real-time metrics panel.*
+<img width="1269" height="709" alt="Screenshot 2026-06-22 at 8 43 47 AM" src="https://github.com/user-attachments/assets/4c0684e4-d3da-4198-844b-e9c0e9fca617" /><img width="1276" height="716" alt="Screenshot 2026-06-22 at 8 49 17 AM" src="https://github.com/user-attachments/assets/22529cbc-0b1a-4050-b7ec-02e7ebea79d0" />
 
-<!-- TODO: replace with a demo GIF (typing → suggestions → search → trending updates) -->
-![Demo](docs/demo.gif)
-*End-to-end: debounced typing, recency-aware ranking, batched writes, consistent-hash routing.*
+
+
+https://github.com/user-attachments/assets/43b0a329-11c2-4cbb-b64b-34fe1717d73c
+
+
 
 
 ---
