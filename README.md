@@ -419,3 +419,9 @@ python3 scripts/benchmark.py writes  --url http://localhost:8001 --searches 2000
 # consistent-hashing distribution (offline — no server needed)
 python3 scripts/benchmark.py distribution --nodes 3 --vnodes 150 --keys 100000
 ```
+
+
+## References & Acknowledgements
+
+* **Google Search Typeahead Case Study** by **[Pragy Agarwal](https://github.com/AgarwalPragy)** – Provided the architectural foundation for prefix indexing, multi-tier caching, and write-reduction strategies.
+* **High-Level Design (HLD-101) Course** taught by **[Kshitij Mishra](https://github.com/kshitijmishra23)** – Provided the core architectural patterns and distributed systems concepts applied throughout this project.
